@@ -1,0 +1,58 @@
+name: Build kernel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Pasang dependensi
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio zip lz4 python2 python3 \
+            device-tree-compiler binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu \
+            binutils-arm-linux-gnueabi gcc-arm-linux-gnueabi
+
+      - name: Unduh Clang r383902b (dari AOSP)
+        run: |
+          mkdir -p "$HOME/clang"
+          curl -fsSL --retry 3 -o /tmp/clang.tar.gz \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-d1-b-release/clang-r383902b.tar.gz
+          tar xzf /tmp/clang.tar.gz -C "$HOME/clang"
+          "$HOME/clang/bin/clang" --version
+
+      - name: Build kernel
+        shell: bash
+        run: |
+          set -o pipefail
+          export PATH="$HOME/clang/bin:$PATH"
+          M=(O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu-
+             CROSS_COMPILE_ARM32=arm-linux-gnueabi- ANDROID_MAJOR_VERSION=r KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y)
+          { make "${M[@]}" m32_defconfig && make "${M[@]}" -j"$(nproc)" Image; } 2>&1 | tee build.log
+
+      - name: Buat zip
+        run: |
+          cp out/arch/arm64/boot/Image AnyKernel3/
+          cd AnyKernel3
+          sed -i "s/BLOCK=.*/BLOCK=\/dev\/block\/platform\/bootdevice\/by-name\/boot;/" anykernel.sh
+          zip -r9 "../AnyKernel3-stock-M325FV.zip" * -x README.md LICENSE
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kernel-m32-zip
+          path: AnyKernel3-*.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 3
+          if-no-files-found: ignore
