@@ -257,3 +257,5 @@ ccflags-y += -I$(src)/test/include
 endif
 
 endif
+
+$(MODULE_NAME)-objs += common_main/linux/fw_log_wmt.o

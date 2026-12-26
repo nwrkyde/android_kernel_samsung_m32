@@ -268,3 +268,6 @@ endif
 endif #ifeq ($(CONFIG_MTK_GPS_SUPPORT), y)
 endif
 # EOF
+
+ccflags-y += -I$(WMT_SRC_FOLDER)/debug_utility
+$(MODULE_NAME)-objs += gps_stp/fw_log_gps.o

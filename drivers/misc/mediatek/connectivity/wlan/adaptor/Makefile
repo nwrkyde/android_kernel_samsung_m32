@@ -53,3 +53,19 @@ $(NAME)-objs += wmt_cdev_wifi.o
 ifeq ($(CONNAC_VER), 2_0)
 $(NAME)-objs += wifi_pwr_on.o
 endif
+
+ccflags-y += -I$(TOP)/common/debug_utility -I$(src)/include
+$(NAME)-objs += fw_log_wifi.o fw_log_ics.o wlan_ring.o
+
+# the gen4m driver has functions with the same names; rename ours for built-in linking
+ccflags-y += -D__wlan_ring_segment_prepare=adaptor___wlan_ring_segment_prepare
+ccflags-y += -D_wlan_ring_read_commit=adaptor__wlan_ring_read_commit
+ccflags-y += -D_wlan_ring_segment_prepare=adaptor__wlan_ring_segment_prepare
+ccflags-y += -D_wlan_ring_segment_prepare_item=adaptor__wlan_ring_segment_prepare_item
+ccflags-y += -D_wlan_ring_write_commit=adaptor__wlan_ring_write_commit
+ccflags-y += -Dwlan_ring_dump=adaptor_wlan_ring_dump
+ccflags-y += -Dwlan_ring_dump_segment=adaptor_wlan_ring_dump_segment
+ccflags-y += -Dwlan_ring_init=adaptor_wlan_ring_init
+ccflags-y += -Dwlan_ring_overwrite_prepare=adaptor_wlan_ring_overwrite_prepare
+ccflags-y += -Dwlan_ring_read_prepare=adaptor_wlan_ring_read_prepare
+ccflags-y += -Dwlan_ring_write_prepare=adaptor_wlan_ring_write_prepare

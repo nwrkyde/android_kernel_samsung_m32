@@ -53,3 +53,5 @@ ccflags-y += -D CREATE_NODE_DYNAMIC=1
 
 bt_drv-objs += stp_chrdev_bt.o
 bt_drv-objs += btmtk_dbg.o
+ccflags-y += -I$(WMT_SRC_FOLDER)/debug_utility
+bt_drv-objs += fw_log_bt.o

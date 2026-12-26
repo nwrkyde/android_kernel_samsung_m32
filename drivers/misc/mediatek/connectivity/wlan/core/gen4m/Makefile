@@ -960,3 +960,6 @@ $(MODULE_NAME)-objs  += $(NAN_SEC_OBJS)
 ifneq ($(findstring UT_TEST_MODE,$(MTK_COMBO_CHIP)),)
 include $(src)/test/ut.make
 endif
+
+# built into the kernel: started by the WMT driver, not at boot
+ccflags-y += -DCFG_BUILT_IN_DRIVER=1

@@ -21,6 +21,13 @@ TARGET_BUILD_VARIANT := user
 
 export TOP WMT_SRC_FOLDER TARGET_BUILD_VARIANT
 
+# Samsung ships these drivers with the dedicated firmware log path enabled
+export CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH=y
+subdir-ccflags-y += -DCONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH
+# same flags the stock kernel Makefile uses for its built-in drivers
+subdir-ccflags-y += -D MTK_WCN_REMOVE_KERNEL_MODULE
+subdir-ccflags-y += -D MTK_WCN_BUILT_IN_DRIVER
+
 # Connectivity combo driver
 # If KERNELRELEASE is defined, we've been invoked from the
 # kernel build system and can use its language.

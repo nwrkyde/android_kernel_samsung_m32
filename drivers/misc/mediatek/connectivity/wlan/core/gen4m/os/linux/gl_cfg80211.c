@@ -90,8 +90,6 @@
 #define KEY_BUF_SIZE	1024
 #endif
 
-#define IW_AUTH_WPA_VERSION_WPA3        0x00000008
-
 /*******************************************************************************
  *                             D A T A   T Y P E S
  *******************************************************************************
@@ -1466,9 +1464,6 @@ int mtk_cfg80211_connect(struct wiphy *wiphy,
 	else if (sme->crypto.wpa_versions & NL80211_WPA_VERSION_2)
 		prWpaInfo->u4WpaVersion =
 			IW_AUTH_WPA_VERSION_WPA2;
-	else if (sme->crypto.wpa_versions & NL80211_WPA_VERSION_3)
-		prWpaInfo->u4WpaVersion =
-			IW_AUTH_WPA_VERSION_WPA3;
 	else
 		prWpaInfo->u4WpaVersion =
 			IW_AUTH_WPA_VERSION_DISABLED;
@@ -1664,21 +1659,6 @@ int mtk_cfg80211_connect(struct wiphy *wiphy,
 			case WLAN_AKM_SUITE_OWE:
 				eAuthMode = AUTH_MODE_WPA3_OWE;
 				u4AkmSuite = RSN_AKM_SUITE_OWE;
-				break;
-			default:
-				DBGLOG(REQ, WARN, "invalid Akm Suite (%d)\n",
-				       sme->crypto.akm_suites[0]);
-				return -EINVAL;
-			}
-		} else if (prWpaInfo->u4WpaVersion ==
-			   IW_AUTH_WPA_VERSION_WPA3) {
-			switch (sme->crypto.akm_suites[0]) {
-			case WLAN_AKM_SUITE_SAE:
-				if (sme->auth_type == NL80211_AUTHTYPE_SAE)
-					eAuthMode = AUTH_MODE_WPA3_SAE;
-				else
-					eAuthMode = AUTH_MODE_OPEN;
-				u4AkmSuite = RSN_AKM_SUITE_SAE;
 				break;
 			default:
 				DBGLOG(REQ, WARN, "invalid Akm Suite (%d)\n",
@@ -2438,9 +2418,6 @@ int mtk_cfg80211_set_rekey_data(struct wiphy *wiphy,
 
 	prGtkData->u4Proto = NL80211_WPA_VERSION_2;
 	if (prWpaInfo->u4WpaVersion ==
-		IW_AUTH_WPA_VERSION_WPA3)
-		prGtkData->u4Proto = NL80211_WPA_VERSION_3;
-	else if (prWpaInfo->u4WpaVersion ==
 	    IW_AUTH_WPA_VERSION_WPA)
 		prGtkData->u4Proto = NL80211_WPA_VERSION_1;
 
@@ -7289,7 +7266,51 @@ int32_t mtk_cfg80211_process_str_cmd(IN struct wiphy *wiphy,
 		return testmode_set_scan_param(wiphy, cmd, len);
 	} else if (strnicmp(cmd, "GET_CU", 6) == 0) {
 		return testmode_get_cu(wiphy, cmd, len, ucBssIndex);
-#endif		
+	} else if (strnicmp(cmd, "SET_DEBUG_LEVEL ", 16) == 0) {
+		struct CMD_CONNSYS_FW_LOG rFwLogCmd;
+		uint32_t u4BufLen;
+
+		kalMemZero(&rFwLogCmd, sizeof(rFwLogCmd));
+		rFwLogCmd.fgCmd = FW_LOG_CMD_ON_OFF;
+		rFwLogCmd.fgEarlySet = FALSE;
+
+		if (strnicmp(cmd+16, "1", 1) == 0) {
+			DBGLOG(REQ, INFO,
+				"Set log level to DEFAULT\n");
+
+			rFwLogCmd.fgValue = 0;
+			kalIoctl(prGlueInfo,
+				connsysFwLogControl,
+				&rFwLogCmd,
+				sizeof(struct CMD_CONNSYS_FW_LOG),
+				FALSE, FALSE, FALSE,
+				&u4BufLen);
+		} else if (strnicmp(cmd+16, "2", 1) == 0) {
+			DBGLOG(REQ, INFO,
+				"Set log level to MORE\n");
+
+			rFwLogCmd.fgValue = 1;
+			kalIoctl(prGlueInfo,
+				connsysFwLogControl,
+				&rFwLogCmd,
+				sizeof(struct CMD_CONNSYS_FW_LOG),
+				FALSE, FALSE, FALSE,
+				&u4BufLen);
+		} else if (strnicmp(cmd+16, "3", 1) == 0) {
+			DBGLOG(REQ, INFO,
+				"Set log level to EXTREME\n");
+
+			rFwLogCmd.fgValue = 2;
+			kalIoctl(prGlueInfo,
+				connsysFwLogControl,
+				&rFwLogCmd,
+				sizeof(struct CMD_CONNSYS_FW_LOG),
+				FALSE, FALSE, FALSE,
+				&u4BufLen);
+		} else {
+			DBGLOG(REQ, WARN, "Invalid log level.\n");
+		}
+#endif
 	} else
 		return -EOPNOTSUPP;
 
@@ -7299,6 +7320,18 @@ int32_t mtk_cfg80211_process_str_cmd(IN struct wiphy *wiphy,
 #endif /* CONFIG_NL80211_TESTMODE */
 
 #if (CFG_SUPPORT_SINGLE_SKU == 1)
+
+#if (CFG_BUILT_IN_DRIVER == 1)
+/* in kernel-x.x/net/wireless/reg.c */
+#else
+bool is_world_regdom(const char *alpha2)
+{
+	if (!alpha2)
+		return false;
+
+	return (alpha2[0] == '0') && (alpha2[1] == '0');
+}
+#endif
 
 enum regd_state regd_state_machine(IN struct regulatory_request *pRequest)
 {
