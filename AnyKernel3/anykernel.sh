@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=4.14.186-stock-nwrkyde
+kernel.string=4.14.186-bakasu-nwrkyde
 do.devicecheck=0
 do.modules=0
 do.systemless=0

@@ -11,6 +11,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 1
+          submodules: recursive
+
+      - name: Ambil histori BakaSU (untuk nomor versi)
+        run: |
+          if [ "$(git -C KernelSU rev-parse --is-shallow-repository)" = "true" ]; then
+            git -C KernelSU fetch --unshallow --tags origin
+          fi
 
       - name: Pasang dependensi
         run: |
@@ -34,13 +41,13 @@ jobs:
           export PATH="$HOME/clang/bin:$PATH"
           M=(O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu-
              CROSS_COMPILE_ARM32=arm-linux-gnueabi- ANDROID_MAJOR_VERSION=r KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y)
-          { make "${M[@]}" m32_defconfig && make "${M[@]}" -j"$(nproc)" Image; } 2>&1 | tee build.log
+          { make "${M[@]}" m32_defconfig && make "${M[@]}" -j"$(nproc)" security/selinux/ init/ && make "${M[@]}" -j"$(nproc)" Image; } 2>&1 | tee build.log
 
       - name: Buat zip
         run: |
           cp out/arch/arm64/boot/Image AnyKernel3/
           cd AnyKernel3
-          zip -r9 "../AnyKernel3-stock-M325FV.zip" * -x README.md LICENSE
+          zip -r9 "../AnyKernel3-bakasu-M325FV.zip" * -x README.md LICENSE
 
       - uses: actions/upload-artifact@v6
         with:
