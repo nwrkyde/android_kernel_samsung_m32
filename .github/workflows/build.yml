@@ -40,7 +40,6 @@ jobs:
         run: |
           cp out/arch/arm64/boot/Image AnyKernel3/
           cd AnyKernel3
-          sed -i "s/BLOCK=.*/BLOCK=\/dev\/block\/platform\/bootdevice\/by-name\/boot;/" anykernel.sh
           zip -r9 "../AnyKernel3-stock-M325FV.zip" * -x README.md LICENSE
 
       - uses: actions/upload-artifact@v6
