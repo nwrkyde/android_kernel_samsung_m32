@@ -2,7 +2,7 @@
 ## osm0sis @ xda-developers
 
 properties() { '
-kernel.string=Stock kernel M32
+kernel.string=BakaSU kernel M32
 do.devicecheck=1
 do.modules=0
 do.cleanup=1
