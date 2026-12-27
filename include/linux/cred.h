@@ -182,12 +182,11 @@ struct cred {
 		int non_rcu;			/* Can we skip RCU deletion? */
 		struct rcu_head	rcu;		/* RCU deletion hook */
 	};
-#if defined(CONFIG_KDP_CRED) || defined(CONFIG_RUSTUH_KDP_CRED)
+/* kept for stock module ABI */
 	atomic_t *use_cnt;
 	struct task_struct *bp_task;
 	void *bp_pgd;
 	unsigned long long type;
-#endif
 } __randomize_layout;
 
 #ifdef CONFIG_KDP_CRED

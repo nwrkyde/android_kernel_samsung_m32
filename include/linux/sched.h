@@ -735,9 +735,8 @@ union rcu_special {
 	u32 s; /* Set of bits. */
 };
 
-#ifdef CONFIG_FIVE
+/* kept for stock module ABI */
 struct task_integrity;
-#endif
 
 enum perf_event_task_context {
 	perf_invalid_context = -1,
@@ -1367,9 +1366,8 @@ struct task_struct {
 #ifdef CONFIG_DEBUG_ATOMIC_SLEEP
 	unsigned long			task_state_change;
 #endif
-#ifdef CONFIG_FIVE
+/* kept for stock module ABI */
 	struct task_integrity		*integrity;
-#endif
 	int				pagefault_disabled;
 #ifdef CONFIG_MMU
 	struct task_struct		*oom_reaper_list;
