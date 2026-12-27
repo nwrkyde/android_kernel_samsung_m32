@@ -12,6 +12,13 @@ jobs:
       GCC_DIR: toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch BakaSU history
+        run: |
+          cd KernelSU
+          if [ -f "$(git rev-parse --git-dir)/shallow" ]; then git fetch --unshallow --tags; else git fetch --tags; fi
 
       - name: Install packages
         run: |
