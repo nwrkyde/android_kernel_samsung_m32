@@ -1,0 +1,59 @@
+name: Build kernel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      CLANG_DIR: toolchain/clang/host/linux-x86/clang-r383902
+      GCC_DIR: toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio zip python2 libtinfo5 libncurses5
+
+      - name: Get clang-r383902 (AOSP)
+        run: |
+          git clone --filter=blob:none --no-checkout \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 /tmp/clang
+          cd /tmp/clang
+          commit=$(git log -1 --format=%H --no-renames --diff-filter=AM -- clang-r383902/bin)
+          test -n "$commit"
+          git sparse-checkout set clang-r383902
+          git checkout -q "$commit"
+          mkdir -p "$GITHUB_WORKSPACE/$(dirname "$CLANG_DIR")"
+          mv clang-r383902 "$GITHUB_WORKSPACE/$CLANG_DIR"
+          "$GITHUB_WORKSPACE/$CLANG_DIR/bin/clang" --version
+
+      - name: Get GCC 4.9
+        run: |
+          git clone --depth 1 -b lineage-19.1 \
+            https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 \
+            "$GCC_DIR"
+          test -e "$GCC_DIR/bin/aarch64-linux-androidkernel-ld"
+
+      - name: Build kernel
+        shell: bash
+        run: bash build_kernel.sh 2>&1 | tee build.log
+
+      - name: Upload kernel zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: AnyKernel3_*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 3
+          if-no-files-found: ignore
