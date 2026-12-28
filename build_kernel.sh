@@ -17,6 +17,7 @@ args=(
   CLANG_TRIPLE=aarch64-linux-gnu-
   PYTHON=python2
   KCFLAGS=-w
+  LOCALVERSION=
   CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 )
 
