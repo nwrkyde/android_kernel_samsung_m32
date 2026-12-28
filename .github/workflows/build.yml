@@ -2,6 +2,15 @@ name: Build kernel
 
 on:
   workflow_dispatch:
+    inputs:
+      bakasu_ref:
+        description: "BakaSU branch, tag or commit (empty = version pinned in the repo)"
+        required: false
+        default: ""
+      nomount_ref:
+        description: "NoMount branch, tag or commit (empty = version pinned in the repo)"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -19,6 +28,21 @@ jobs:
         run: |
           cd KernelSU
           if [ -f "$(git rev-parse --git-dir)/shallow" ]; then git fetch --unshallow --tags; else git fetch --tags; fi
+
+      - name: Select submodule versions
+        env:
+          BAKASU_REF: ${{ inputs.bakasu_ref }}
+          NOMOUNT_REF: ${{ inputs.nomount_ref }}
+        run: |
+          select_ref() {
+            if [ -n "$2" ]; then
+              git -C "$1" fetch --tags origin "$2"
+              git -C "$1" checkout FETCH_HEAD
+            fi
+            git -C "$1" log -1 --format="$1: %h %ad %s" --date=short
+          }
+          select_ref KernelSU "$BAKASU_REF"
+          select_ref NoMount "$NOMOUNT_REF"
 
       - name: Install packages
         run: |
