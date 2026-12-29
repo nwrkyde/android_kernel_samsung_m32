@@ -1772,6 +1772,8 @@ struct net_device {
 #endif
 	void 			*atalk_ptr;
 	struct in_device __rcu	*ip_ptr;
+	/* was dn_ptr (DECnet), kept for the layout stock vendor modules expect */
+	void			*reserved_dn_ptr;
 	struct inet6_dev __rcu	*ip6_ptr;
 	void			*ax25_ptr;
 	struct wireless_dev	*ieee80211_ptr;

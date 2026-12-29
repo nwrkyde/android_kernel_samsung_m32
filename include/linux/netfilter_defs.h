@@ -4,6 +4,7 @@
 
 #include <uapi/linux/netfilter.h>
 
-#define NF_MAX_HOOKS	NF_INET_NUMHOOKS
+/* 8 as when DECnet existed, to keep struct net layout for stock vendor modules */
+#define NF_MAX_HOOKS	8
 
 #endif
