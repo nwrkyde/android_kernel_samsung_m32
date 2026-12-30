@@ -4,13 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       bakasu_ref:
-        description: "BakaSU branch, tag or commit (empty = version pinned in the repo)"
+        description: "BakaSU branch, tag or commit (empty = latest main, pinned = version in the repo)"
         required: false
         default: ""
       nomount_ref:
-        description: "NoMount branch, tag or commit (empty = version pinned in the repo)"
+        description: "NoMount branch, tag or commit (empty = latest release, pinned = version in the repo)"
         required: false
         default: ""
+      release:
+        description: "Publish the zip as a GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -41,6 +48,18 @@ jobs:
             fi
             git -C "$1" log -1 --format="$1: %h %ad %s" --date=short
           }
+          case "$BAKASU_REF" in
+            "") BAKASU_REF=main ;;
+            pinned) BAKASU_REF= ;;
+          esac
+          case "$NOMOUNT_REF" in
+            "")
+              NOMOUNT_REF=$(git -C NoMount ls-remote --tags --refs --sort=-v:refname origin |
+                sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p)
+              test -n "$NOMOUNT_REF"
+              ;;
+            pinned) NOMOUNT_REF= ;;
+          esac
           select_ref KernelSU "$BAKASU_REF"
           select_ref NoMount "$NOMOUNT_REF"
 
@@ -79,6 +98,19 @@ jobs:
           path: AnyKernel3_*.zip
           archive: false
           if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "BakaSU: $(git -C KernelSU describe --tags --always)"
+            echo "NoMount: $(git -C NoMount describe --tags --always)"
+            echo "Commit: $GITHUB_SHA"
+          } > notes.md
+          gh release create "build-$GITHUB_RUN_NUMBER" AnyKernel3_*.zip \
+            --target "$GITHUB_SHA" --title "M32 kernel build $GITHUB_RUN_NUMBER" --notes-file notes.md
 
       - name: Upload build log
         if: always()
